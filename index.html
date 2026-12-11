@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b5e20">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Wave</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bubbles"></div>
+
+<div id="auth">
+  <h2>Wave</h2>
+  <div class="tabs">
+    <button id="tLogin" class="chip active" onclick="mode('login')">Log in</button>
+    <button id="tSign" class="chip" onclick="mode('signup')">Sign up</button>
+  </div>
+  <input id="aName" placeholder="Your name">
+  <div class="phoneRow">
+    <input id="aCc" list="ccs" placeholder="+233" inputmode="tel">
+    <input id="aPh" placeholder="Phone number" inputmode="tel">
+  </div>
+  <datalist id="ccs">
+    <option value="+233"><option value="+234"><option value="+254"><option value="+255">
+    <option value="+256"><option value="+27"><option value="+1"><option value="+44">
+    <option value="+91"><option value="+971"><option value="+86"><option value="+20">
+  </datalist>
+  <input id="aEm" type="email" placeholder="Email">
+  <input id="aPw" type="password" placeholder="Password">
+  <div id="err"></div>
+  <button id="aGo" onclick="submitAuth()">Log in</button>
+</div>
+
+<div id="app">
+  <div id="top">
+    <span>Wave</span>
+    <button id="menuBtn" onclick="toggleMenu()">&#8942;</button>
+  </div>
+  <div id="menu">
+    <button onclick="openSettings()">Settings</button>
+    <button onclick="logout()">Log out</button>
+  </div>
+  <div id="tabs">
+    <button id="tabChats" class="chip active" onclick="showTab('chats')">Chats<span id="tabBadge"></span></button>
+    <button id="tabStories" class="chip" onclick="showTab('stories')">Stories</button>
+    <button id="tabContacts" class="chip" onclick="showTab('contacts')">Contacts</button>
+    <button id="tabGroups" class="chip" onclick="showTab('groups')">Groups</button>
+  </div>
+
+  <div id="chatsView" class="screen on">
+    <div class="screen-actions"><button onclick="openCreateGroup()">＋ New group</button></div>
+    <div id="chatList"></div>
+    <div id="emptyChats" class="empty">No chats yet. Open the Contacts tab to add people and start chatting.</div>
+  </div>
+
+  <div id="groupsView" class="screen">
+    <div class="subtop"><span>Groups</span><button onclick="openCreateGroup()">＋ Create group</button></div>
+    <div id="groupsList"></div>
+    <div id="emptyGroups" class="empty">No groups yet. Create a group and add Wave users or invite anyone by phone number.</div>
+  </div>
+
+  <div id="createGroupView" class="screen">
+    <div class="subtop"><button onclick="back()">&#8592;</button><span>Create a group</span></div>
+    <div class="setbody">
+      <label>Group name<input id="groupNameInput" maxlength="60" placeholder="Enter group name"></label>
+      <label>Group picture<input id="groupPhotoInput" type="file" accept="image/*"></label>
+      <label>Choose Wave contacts<input id="groupMemberSearch" placeholder="Search registered contacts" oninput="filterGroupContacts()"></label>
+      <div id="groupMemberChoices" class="choice-list"></div>
+      <div class="group-phone-add">
+        <label>Add phone numbers, including people not on Wave<input id="groupPhoneInput" type="tel" placeholder="+2567XXXXXXXX"></label>
+        <button onclick="addGroupPhone()">Add number</button>
+      </div>
+      <div id="groupPendingNumbers" class="pending-list"></div>
+      <p class="muted">People who are not on Wave will receive an automatic SMS invitation when the group is created. SMS charges may apply.</p>
+      <button id="createGroupBtn" onclick="createGroup()">Create group</button>
+    </div>
+  </div>
+
+  <div id="groupConvView" class="screen">
+    <div id="groupConvTop" class="subtop">
+      <button onclick="back()">&#8592;</button>
+      <div class="mid"><div id="groupConvName">Group</div><div id="groupConvMembers" class="muted"></div></div>
+      <button onclick="openGroupInfo()">Info</button>
+    </div>
+    <div id="groupMessages" class="group-messages"></div>
+    <div id="groupComposer" class="message-composer">
+      <button onclick="openAttachmentPicker('group')" aria-label="Attach image or video">＋</button>
+      <button onclick="toggleEmojiPicker('group')" aria-label="Choose emoji">☺</button>
+      <button onclick="toggleStickerPicker('group')" aria-label="Choose sticker">▣</button>
+      <input id="groupMessageInput" placeholder="Message the group">
+      <button onclick="sendGroupMessage()">Send</button>
+      <input id="groupAttachmentInput" type="file" accept="image/*,video/*" hidden onchange="previewAttachment(event,'group')">
+    </div>
+    <div id="groupAttachmentPreview" class="attachment-preview" hidden></div>
+    <div id="groupEmojiPicker" class="emoji-picker" hidden></div>
+    <div id="groupStickerPicker" class="sticker-picker" hidden></div>
+  </div>
+
+  <div id="groupInfoView" class="screen">
+    <div class="subtop"><button onclick="back()">&#8592;</button><span>Group information</span></div>
+    <div class="setbody"><div id="groupInfoContent"></div><button onclick="openAddGroupMembers()">Add members</button></div>
+  </div>
+
+  <div id="addGroupMembersView" class="screen">
+    <div class="subtop"><button onclick="back()">&#8592;</button><span>Add group members</span></div>
+    <div class="setbody"><div id="addGroupMemberChoices" class="choice-list"></div><label>Add phone number<input id="addGroupPhoneInput" type="tel" placeholder="+2567XXXXXXXX"></label><button onclick="addMembersToCurrentGroup()">Add members</button></div>
+  </div>
+
+  <div id="storiesView" class="screen">
+    <div class="subtop">
+      <span>Stories</span>
+      <button onclick="openProfile()">My profile</button>
+    </div>
+    <section id="myStoryPanel" class="story-panel">
+      <div class="story-heading">My status</div>
+      <div id="myStorySummary" class="muted">Share a photo, video or text update that disappears after 24 hours.</div>
+      <div class="story-actions">
+        <button onclick="openStoryComposer('photo')">Photo</button>
+        <button onclick="openStoryComposer('video')">Video</button>
+        <button onclick="openStoryComposer('text')">Text</button>
+      </div>
+    </section>
+    <div class="story-heading">Recent updates</div>
+    <div id="storyList" class="story-list"></div>
+    <div id="emptyStories" class="empty">No stories yet. Your contacts' updates will appear here.</div>
+  </div>
+
+  <div id="storyComposerView" class="screen">
+    <div class="subtop">
+      <button onclick="closeStoryComposer()">&#8592;</button>
+      <span id="storyComposerTitle">Create status</span>
+    </div>
+    <div class="setbody">
+      <label id="storyTextWrap">Write a status
+        <textarea id="storyText" maxlength="700" placeholder="What's on your mind?"></textarea>
+      </label>
+      <label id="storyMediaWrap">Choose a photo or video
+        <input id="storyMedia" type="file" accept="image/*,video/*">
+      </label>
+      <label>Caption (optional
+        <input id="storyCaption" maxlength="180" placeholder="Add a caption">
+      </label>
+      <div id="storyMediaPreview"></div>
+      <p class="muted">Your status is available to your selected audience for 24 hours.</p>
+      <button id="publishStoryBtn" onclick="publishStory()">Share status</button>
+    </div>
+  </div>
+
+  <div id="profileView" class="screen">
+    <div class="subtop">
+      <button onclick="back()">&#8592;</button>
+      <span>My profile</span>
+    </div>
+    <div class="setbody">
+      <div class="profile-picture-area">
+        <img id="profilePhotoPreview" alt="Your profile picture" src="" hidden>
+        <div id="profileInitial" class="profile-initial">W</div>
+        <label class="file-pick">Change profile picture
+          <input id="profilePhotoInput" type="file" accept="image/*">
+        </label>
+      </div>
+      <label>Display name
+        <input id="profileNameInput" maxlength="60" placeholder="Your name">
+      </label>
+      <label>About
+        <textarea id="profileAboutInput" maxlength="139" placeholder="Hey there! I am using Wave."></textarea>
+      </label>
+      <button onclick="saveProfile()">Save profile</button>
+      <button class="secondary" onclick="openPrivacySettings()">Profile and status privacy</button>
+    </div>
+  </div>
+
+  <div id="privacyView" class="screen">
+    <div class="subtop">
+      <button onclick="back()">&#8592;</button>
+      <span>Privacy controls</span>
+    </div>
+    <div class="setbody">
+      <p class="muted">Choose who can see each part of your account. Select people lets you choose specific Wave contacts.</p>
+      <label>Status audience
+        <select id="statusAudience" onchange="toggleAudiencePicker('status')">
+          <option value="everyone">Everyone</option>
+          <option value="nobody">Nobody</option>
+          <option value="selected">Select people</option>
+        </select>
+      </label>
+      <label id="statusPeopleWrap" class="audience-people" hidden>Select people who can view your statuses
+        <select id="statusPeople" multiple></select>
+      </label>
+      <label>Profile picture audience
+        <select id="photoAudience" onchange="toggleAudiencePicker('photo')">
+          <option value="everyone">Everyone</option>
+          <option value="nobody">Nobody</option>
+          <option value="selected">Select people</option>
+        </select>
+      </label>
+      <label id="photoPeopleWrap" class="audience-people" hidden>Select people who can view your profile picture
+        <select id="photoPeople" multiple></select>
+      </label>
+      <label>About audience
+        <select id="aboutAudience" onchange="toggleAudiencePicker('about')">
+          <option value="everyone">Everyone</option>
+          <option value="nobody">Nobody</option>
+          <option value="selected">Select people</option>
+        </select>
+      </label>
+      <label id="aboutPeopleWrap" class="audience-people" hidden>Select people who can view your About
+        <select id="aboutPeople" multiple></select>
+      </label>
+      <button onclick="savePrivacySettings()">Save privacy settings</button>
+    </div>
+  </div>
+
+  <div id="storyViewer" class="story-viewer" aria-hidden="true">
+    <div class="story-viewer-top">
+      <div id="storyProgress" class="story-progress"></div>
+      <button onclick="closeStoryViewer()" aria-label="Close story">&#10005;</button>
+    </div>
+    <div id="storyViewerContent" class="story-viewer-content"></div>
+    <div class="story-viewer-footer">
+      <span id="storyViewerOwner"></span>
+      <button id="storyReplyButton" onclick="replyToStory()">Reply</button>
+      <button id="storyViewersButton" onclick="showStoryViewers()" hidden>Viewers</button>
+    </div>
+    <div id="storyReplyPanel" class="story-reply-panel" hidden>
+      <input id="storyReplyText" maxlength="500" placeholder="Reply to this status">
+      <button onclick="sendStoryReply()">Send</button>
+    </div>
+    <div id="storyViewersPanel" class="story-viewers-panel" hidden></div>
+  </div>
+
+  <div id="contactsView" class="screen">
+    <div class="cbtns"><button onclick="pickContacts()">Import selected phone contacts</button><button onclick="refreshPhoneContacts()">Check contacts for Wave users</button></div>
+    <p class="muted">Contacts already on Wave can be added. Others show an Invite option.</p>
+    <div id="phoneContactList"></div>
+    <div class="addnum">
+      <input id="nCc" placeholder="+233" inputmode="tel">
+      <input id="nPh" placeholder="Phone number" inputmode="tel">
+      <button onclick="addNumber()">Add</button>
+    </div>
+    <div id="cNote"></div>
+    <input id="search" placeholder="Search contacts">
+    <div id="contactList"></div>
+    <div id="emptyContacts" class="empty">No contacts yet. Tap "Add from phone contacts" or add a number.</div>
+  </div>
+
+  <div id="convView" class="screen">
+    <div id="convTop">
+      <button onclick="back()">&#8592;</button>
+      <div id="convInfo">
+        <div id="convName"></div>
+        <div id="title"></div>
+      </div>
+      <div id="callbar">
+        <button onclick="startCall(false)">Audio</button>
+        <button onclick="startCall(true)">Video</button>
+      </div>
+    </div>
+    <div id="m"></div>
+    <div id="voicePanel" aria-live="polite">
+      <div id="voiceStatus"></div>
+      <div id="voicePreview">
+        <audio id="voicePreviewAudio" controls></audio>
+        <button id="voiceSend" onclick="sendVoiceNote()" disabled>Send voice</button>
+        <button id="voiceCancel" onclick="cancelVoiceRecording()" disabled>Cancel</button>
+      </div>
+    </div>
+    <div id="attachmentPreview" class="attachment-preview" hidden></div>
+    <div id="emojiPicker" class="emoji-picker" hidden></div>
+    <div id="stickerPicker" class="sticker-picker" hidden></div>
+    <div id="f">
+      <button onclick="openAttachmentPicker('private')" aria-label="Attach image or video">＋</button>
+      <button onclick="toggleEmojiPicker('private')" aria-label="Choose emoji">☺</button>
+      <button onclick="toggleStickerPicker('private')" aria-label="Choose sticker">▣</button>
+      <input id="t" placeholder="Type a message">
+      <button id="voiceRecord" onclick="startVoiceRecording()" aria-label="Record voice note">🎙</button>
+      <button id="voiceStop" onclick="stopVoiceRecording()" style="display:none" disabled>Stop</button>
+      <button onclick="sendMsg()">Send</button>
+      <input id="attachmentInput" type="file" accept="image/*,video/*" hidden onchange="previewAttachment(event,'private')">
+    </div>
+  </div>
+
+  <div id="settingsView" class="screen">
+    <div class="subtop">
+      <button onclick="back()">&#8592;</button>
+      <span>Settings</span>
+    </div>
+    <div class="setbody">
+      <h3>Profile</h3>
+      <div class="setrow"><span>Name</span><b id="setName"></b></div>
+      <div class="setrow"><span>Phone</span><b id="setPhone"></b></div>
+      <button onclick="openProfile()">Edit profile and About</button>
+      <button class="secondary" onclick="openPrivacySettings()">Profile and status privacy</button>
+      <h3>Appearance</h3>
+      <label>Background
+        <select id="cTheme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="blue">Blue liquid</option>
+          <option value="purple">Purple liquid</option>
+          <option value="white">Light liquid</option>
+          <option value="forest">Forest green glass</option>
+        </select>
+      </label>
+      <label>Font
+        <select id="cFont">
+          <option value="baskerville">Baskerville</option>
+          <option value="microsoft">Microsoft</option>
+          <option value="algerian">Algerian</option>
+          <option value="scovia">Scovia</option>
+        </select>
+      </label>
+      <label>Text size
+        <div class="row">
+          <button onclick="sz(-2)">A-</button>
+          <span id="szv"></span>
+          <button onclick="sz(2)">A+</button>
+        </div>
+      </label>
+      <h3>Account</h3>
+      <button class="red" onclick="logout()">Log out</button>
+    </div>
+  </div>
+</div>
+
+<div id="incoming">
+  <div id="inName"></div>
+  <div id="inType"></div>
+  <div class="crow">
+    <button class="red" onclick="declineCall()">Decline</button>
+    <button class="green" onclick="answerCall()">Answer</button>
+  </div>
+</div>
+
+<div id="call">
+  <video id="remoteV" autoplay playsinline></video>
+  <video id="localV" autoplay playsinline muted></video>
+  <div id="cInfo">
+    <div id="cName"></div>
+    <div id="cStatus"></div>
+  </div>
+  <div id="cCtl">
+    <button id="btnMute" onclick="toggleMute()">Mute</button>
+    <button id="btnCam" onclick="toggleCam()">Camera off</button>
+    <button class="red" onclick="endCall(true)">End</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
